@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Malaysian CPO FOB & Netback Price Calculator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -5px;
+      background-color: #059669;
+      height: 16px;
+      width: 16px;
+      border-radius: 9999px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 0.1s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background-color: #047857;
+    }
+    input[type="range"]:focus::-webkit-slider-thumb {
+      outline: 2px solid #10b981;
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-emerald-100 selection:text-emerald-900">
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium border border-slate-700">
+      <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+      </svg>
+      <span id="toastMessage">Copied to clipboard</span>
+    </div>
+  </div>
+
+  <!-- Top Navigation / Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-600/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Malaysian CPO FOB & Netback Desk</h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              BMD / MPOB Standard
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">Physical Export Parity, Progressive Duty &amp; Mill Netback Analytics</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher & Reset -->
+      <div class="flex items-center gap-2 self-start sm:self-auto">
+        <div class="bg-slate-800 p-1 rounded-xl border border-slate-700 flex items-center">
+          <button id="modeForwardBtn" type="button" onclick="setMode('forward')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emerald-600 text-white shadow-sm">
+            Forward FOB
+          </button>
+          <button id="modeNetbackBtn" type="button" onclick="setMode('netback')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white">
+            Reverse Netback
+          </button>
+        </div>
+        <button type="button" onclick="resetDefaults()" title="Reset to port defaults" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Grid -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- LEFT COLUMN: Inputs & Controls (7 cols) -->
+      <div class="lg:col-span-7 space-y-6">
+        
+        <!-- 1. Port Selection & Preset Bar -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">1. Load Port &amp; Regional Terminal</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Select port to apply typical Peninsular regional basis &amp; bulking defaults</p>
+            </div>
+            <span id="portBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 self-start sm:self-auto">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              Port Klang (Central Region)
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button type="button" id="portKlangBtn" onclick="selectPort('klang')" class="text-left p-3.5 rounded-xl border-2 border-emerald-600 bg-emerald-50/40 transition-all">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-slate-900 text-sm">Port Klang (MYPKG)</span>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-600 text-white">Central</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-1">Selangor / Central Mills &bull; Haulage ~MYR 50 &bull; Bulking ~MYR 45</p>
+            </button>
+
+            <button type="button" id="portPasirBtn" onclick="selectPort('pasir')" class="text-left p-3.5 rounded-xl border-2 border-slate-200 hover:border-slate-300 bg-white transition-all">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-slate-900 text-sm">Pasir Gudang (MYPGU)</span>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">South</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-1">Johor Refining Hub &bull; Basis -MYR 15 &bull; Haulage ~MYR 40</p>
+            </button>
+          </div>
+        </section>
+
+        <!-- 2. Market Benchmark, FX & Export Duty -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">2. Benchmark Pricing, FX &amp; Export Duty</h2>
+              <p id="pricingSubtitle" class="text-xs text-slate-500 mt-0.5">Configure underlying CPO market prices, exchange rate, and MPOB duty</p>
+            </div>
+          </div>
+
+          <!-- Forward Mode Price Inputs -->
+          <div id="forwardPriceInputs" class="space-y-5">
+            <!-- BMD FCPO Benchmark -->
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <label for="fcpoInput" class="text-sm font-semibold text-slate-800">
+                  BMD FCPO Benchmark Price <span class="text-slate-400 font-normal">(MYR/MT)</span>
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-semibold text-slate-400">MYR</span>
+                  <input type="number" id="fcpoInput" value="4200" min="1500" max="8000" step="5"
+                    class="w-28 px-2.5 py-1.5 text-right font-bold tabular-nums text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" />
+                </div>
+              </div>
+              <input type="range" id="fcpoSlider" value="4200" min="2000" max="6500" step="10" class="w-full" />
+              <div class="flex justify-between text-[11px] text-slate-400 tabular-nums mt-1">
+                <span>MYR 2,000</span>
+                <span>MYR 4,250</span>
+                <span>MYR 6,500</span>
+              </div>
+            </div>
+
+            <!-- Physical Basis / Differential -->
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <label for="basisInput" class="text-sm font-semibold text-slate-800">
+                  Physical Basis / Local Delivered Diff. <span class="text-slate-400 font-normal">(MYR/MT)</span>
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-semibold text-slate-400">MYR</span>
+                  <input type="number" id="basisInput" value="0" min="-500" max="500" step="5"
+                    class="w-28 px-2.5 py-1.5 text-right font-bold tabular-nums text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" />
+                </div>
+              </div>
+              <input type="range" id="basisSlider" value="0" min="-250" max="250" step="5" class="w-full" />
+              <div class="flex justify-between items-center text-[11px] text-slate-400 tabular-nums mt-1">
+                <span>-250 (Discount)</span>
+                <span class="text-slate-600 font-medium">Effective Local Delivered: <strong id="effectiveLocalDisplay" class="text-slate-900">MYR 4,200.00</strong></span>
+                <span>+250 (Premium)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Reverse Netback Target Input (Hidden in Forward Mode) -->
+          <div id="netbackPriceInputs" class="hidden space-y-4 bg-amber-50/60 border border-amber-200/80 rounded-xl p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <label for="targetFobInput" class="text-sm font-bold text-slate-900">
+                  Target FOB Sale Price <span class="text-amber-700 font-semibold">(USD/MT)</span>
+                </label>
+                <p class="text-xs text-slate-600">Enter buyer's bid or target export FOB price to solve max local CPO price</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold text-amber-700">USD</span>
+                <input type="number" id="targetFobInput" value="1065" min="400" max="2500" step="1"
+                  class="w-28 px-2.5 py-1.5 text-right font-bold tabular-nums text-sm bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              </div>
+            </div>
+            <input type="range" id="targetFobSlider" value="1065" min="500" max="1800" step="5" class="w-full" />
+            <div class="flex justify-between text-[11px] text-slate-500 tabular-nums">
+              <span>$500/MT</span>
+              <span>$1,150/MT</span>
+              <span>$1,800/MT</span>
+            </div>
+          </div>
+
+          <!-- USD/MYR Exchange Rate -->
+          <div class="pt-2 border-t border-slate-100">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <label for="fxInput" class="text-sm font-semibold text-slate-800">
+                USD / MYR Exchange Rate
+              </label>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-semibold text-slate-400">MYR</span>
+                <input type="number" id="fxInput" value="4.4500" min="3.00" max="6.00" step="0.005"
+                  class="w-28 px-2.5 py-1.5 text-right font-bold tabular-nums text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" />
+              </div>
+            </div>
+            <input type="range" id="fxSlider" value="4.45" min="3.80" max="5.00" step="0.005" class="w-full" />
+            <div class="flex justify-between text-[11px] text-slate-400 tabular-nums mt-1">
+              <span>3.8000</span>
+              <span>4.4000</span>
+              <span>5.0000</span>
+            </div>
+          </div>
+
+          <!-- MPOB Reference Price & Export Duty -->
+          <div class="pt-3 border-t border-slate-100 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="mpobRefInput" class="text-xs font-semibold text-slate-700">MPOB Gazetted Ref. Price (MYR)</label>
+                  <button type="button" onclick="syncMpobToCpo()" class="text-[11px] font-semibold text-emerald-600 hover:text-emerald-700 underline">
+                    Sync to CPO
+                  </button>
+                </div>
+                <input type="number" id="mpobRefInput" value="4250" min="1500" max="8000" step="10"
+                  class="w-full px-3 py-2 text-right font-bold tabular-nums text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <p class="text-[11px] text-slate-400 mt-1">Customs duty assesses against monthly gazetted price</p>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="dutyRateInput" class="text-xs font-semibold text-slate-700">Export Duty Rate (%)</label>
+                  <button type="button" id="autoDutyToggle" onclick="toggleAutoDuty()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                    Auto MPOB Tier: ON
+                  </button>
+                </div>
+                <div class="relative">
+                  <input type="number" id="dutyRateInput" value="10.0" min="0" max="30" step="0.5"
+                    class="w-full px-3 py-2 pr-8 text-right font-bold tabular-nums text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <span class="absolute right-3 top-2 text-sm font-semibold text-slate-400">%</span>
+                </div>
+                <p id="dutyTierLabel" class="text-[11px] text-emerald-700 font-medium mt-1">Tier &gt; MYR 4,050/MT &rarr; 10.0% ceiling</p>
+              </div>
+            </div>
+
+            <!-- Collapsible MPOB Progressive Duty Schedule Reference -->
+            <details class="group bg-slate-50 rounded-xl border border-slate-200/80">
+              <summary class="px-3.5 py-2.5 text-xs font-semibold text-slate-700 cursor-pointer flex items-center justify-between select-none">
+                <span>View Malaysian MPOB Progressive Export Duty Tier Schedule</span>
+                <svg class="w-4 h-4 text-slate-400 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+              </summary>
+              <div class="px-3.5 pb-3 pt-1 border-t border-slate-200/70">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px] tabular-nums mt-2" id="dutyScheduleGrid">
+                  <!-- Populated via JS -->
+                </div>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <!-- 3. Inland Logistics & Port Terminal Charges -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">3. Inland Logistics &amp; Port Handling (MYR/MT)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">FOB charges from palm oil mill gate to vessel rail</p>
+            </div>
+            <span class="text-xs font-bold tabular-nums px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">
+              Subtotal: <span id="logisticsSubtotalBadge">MYR 110.00</span>
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-slate-50/70 p-3 rounded-xl border border-slate-200/70">
+              <label for="haulageInput" class="block text-xs font-semibold text-slate-700 mb-1">Inland Tanker Haulage</label>
+              <div class="relative">
+                <span class="absolute left-2.5 top-2 text-xs font-semibold text-slate-400">MYR</span>
+                <input type="number" id="haulageInput" value="50" min="0" max="500" step="1"
+                  class="w-full pl-11 pr-2.5 py-1.5 text-right font-bold tabular-nums text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1.5">Mill to port bulking tank</p>
+            </div>
+
+            <div class="bg-slate-50/70 p-3 rounded-xl border border-slate-200/70">
+              <label for="bulkingInput" class="block text-xs font-semibold text-slate-700 mb-1">Bulking, Heating &amp; Load</label>
+              <div class="relative">
+                <span class="absolute left-2.5 top-2 text-xs font-semibold text-slate-400">MYR</span>
+                <input type="number" id="bulkingInput" value="45" min="0" max="500" step="1"
+                  class="w-full pl-11 pr-2.5 py-1.5 text-right font-bold tabular-nums text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1.5">Storage, steam heating &amp; pumping</p>
+            </div>
+
+            <div class="bg-slate-50/70 p-3 rounded-xl border border-slate-200/70">
+              <label for="customsInput" class="block text-xs font-semibold text-slate-700 mb-1">Customs, Cess &amp; Survey</label>
+              <div class="relative">
+                <span class="absolute left-2.5 top-2 text-xs font-semibold text-slate-400">MYR</span>
+                <input type="number" id="customsInput" value="15" min="0" max="500" step="1"
+                  class="w-full pl-11 pr-2.5 py-1.5 text-right font-bold tabular-nums text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1.5">K2 form, MPOB cess &amp; SGS/Intertek</p>
+            </div>
+          </div>
+
+          <!-- Optional CIF Add-on -->
+          <div class="pt-3 border-t border-slate-100">
+            <div class="flex items-center justify-between">
+              <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                <input type="checkbox" id="cifToggle" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300" />
+                <span class="text-sm font-semibold text-slate-800">Include Ocean Freight &amp; Insurance (CIF Estimate)</span>
+              </label>
+              <span class="text-xs text-slate-400">Optional destination parity</span>
+            </div>
+
+            <div id="cifInputsPanel" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4 mt-3 pt-3 border-t border-slate-100">
+              <div>
+                <label for="freightInput" class="block text-xs font-semibold text-slate-700 mb-1">Ocean Tanker Freight (USD/MT)</label>
+                <div class="relative">
+                  <span class="absolute left-2.5 top-2 text-xs font-semibold text-slate-400">USD</span>
+                  <input type="number" id="freightInput" value="38" min="0" max="300" step="1"
+                    class="w-full pl-11 pr-3 py-1.5 text-right font-bold tabular-nums text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">e.g., Straits to WC India (~$32–42) or Rotterdam (~$85–110)</p>
+              </div>
+              <div>
+                <label for="insuranceInput" class="block text-xs font-semibold text-slate-700 mb-1">Marine Cargo Insurance (% of Value)</label>
+                <div class="relative">
+                  <input type="number" id="insuranceInput" value="0.15" min="0" max="5" step="0.05"
+                    class="w-full px-3 pr-7 py-1.5 text-right font-bold tabular-nums text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <span class="absolute right-2.5 top-2 text-xs font-semibold text-slate-400">%</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">Standard Institute Cargo Clauses (A) bulk oil rate</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: Real-Time Outputs & Breakdown (5 cols) -->
+      <div class="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
+        
+        <!-- Primary Hero KPI Card -->
+        <section class="bg-slate-900 text-white rounded-2xl shadow-lg border border-slate-800 p-6 relative overflow-hidden">
+          <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none"></div>
+          
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span id="heroLabel" class="text-xs font-bold uppercase tracking-wider text-emerald-400">
+              Calculated FOB Port Klang
+            </span>
+            <span id="heroFxPill" class="text-[11px] font-medium tabular-nums px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+              FX: 4.4500
+            </span>
+          </div>
+
+          <div class="flex items-baseline gap-2.5 my-1">
+            <span id="heroPrimaryValue" class="text-4xl sm:text-5xl font-bold tracking-tight tabular-nums text-white">
+              $1,064.04
+            </span>
+            <span id="heroPrimaryUnit" class="text-sm font-semibold text-slate-400">USD / MT</span>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-3 mt-3 border-t border-slate-800 text-sm">
+            <div>
+              <span class="text-slate-400 text-xs block" id="heroSecondaryLabel">Total FOB Cost (MYR)</span>
+              <span id="heroSecondaryValue" class="font-bold tabular-nums text-slate-100">MYR 4,735.00 / MT</span>
+            </div>
+            <div id="netbackBasisDiffBox" class="hidden text-right">
+              <span class="text-slate-400 text-xs block">Implied Basis vs. FCPO</span>
+              <span id="impliedBasisValue" class="font-bold tabular-nums text-amber-400">+MYR 0.00 / MT</span>
+            </div>
+            <div id="cifHeroBox" class="hidden text-right">
+              <span class="text-emerald-400 text-xs block font-semibold">Estimated CIF Price</span>
+              <span id="cifHeroValue" class="font-bold tabular-nums text-emerald-300">$1,103.70 / MT</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Secondary Metric Cards -->
+        <div class="grid grid-cols-2 gap-3.5">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4">
+            <span class="text-xs font-semibold text-slate-500 block">Effective Export Duty</span>
+            <span id="kpiDutyUsd" class="text-xl font-bold tabular-nums text-amber-600 mt-1 block">$95.51</span>
+            <span id="kpiDutyMyr" class="text-xs font-medium tabular-nums text-slate-500 mt-0.5 block">MYR 425.00 (10.0%)</span>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4">
+            <span class="text-xs font-semibold text-slate-500 block">Logistics &amp; Port Fees</span>
+            <span id="kpiLogisticsUsd" class="text-xl font-bold tabular-nums text-sky-600 mt-1 block">$24.72</span>
+            <span id="kpiLogisticsMyr" class="text-xs font-medium tabular-nums text-slate-500 mt-0.5 block">MYR 110.00 / MT</span>
+          </div>
+        </div>
+
+        <!-- Visual Cost Composition Bar -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">FOB Cost Structure Breakdown</h3>
+            <span class="text-xs font-semibold text-slate-400">% of FOB</span>
+          </div>
+
+          <!-- Stacked Bar -->
+          <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden flex gap-0.5 p-0.5 border border-slate-200/60">
+            <div id="barBase" class="bg-emerald-500 h-full rounded-l-full transition-all duration-300" style="width: 88.7%"></div>
+            <div id="barLogistics" class="bg-sky-500 h-full transition-all duration-300" style="width: 2.3%"></div>
+            <div id="barDuty" class="bg-amber-500 h-full rounded-r-full transition-all duration-300" style="width: 9.0%"></div>
+          </div>
+
+          <!-- Legend -->
+          <div class="grid grid-cols-3 gap-2 mt-3.5 text-xs">
+            <div class="bg-slate-50 p-2 rounded-lg border border-slate-100">
+              <div class="flex items-center gap-1.5 text-slate-600 font-medium">
+                <span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 shrink-0"></span>
+                <span>Base CPO</span>
+              </div>
+              <div id="pctBase" class="font-bold tabular-nums text-slate-900 mt-1">88.7%</div>
+            </div>
+            <div class="bg-slate-50 p-2 rounded-lg border border-slate-100">
+              <div class="flex items-center gap-1.5 text-slate-600 font-medium">
+                <span class="w-2.5 h-2.5 rounded-sm bg-sky-500 shrink-0"></span>
+                <span>Logistics</span>
+              </div>
+              <div id="pctLogistics" class="font-bold tabular-nums text-slate-900 mt-1">2.3%</div>
+            </div>
+            <div class="bg-slate-50 p-2 rounded-lg border border-slate-100">
+              <div class="flex items-center gap-1.5 text-slate-600 font-medium">
+                <span class="w-2.5 h-2.5 rounded-sm bg-amber-500 shrink-0"></span>
+                <span>Export Duty</span>
+              </div>
+              <div id="pctDuty" class="font-bold tabular-nums text-slate-900 mt-1">9.0%</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Itemized Summary Ledger & Export Actions -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Itemized Parity Statement</h3>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="copySummary()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 shadow-2xs transition-colors">
+                <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                Copy
+              </button>
+              <button type="button" onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition-colors">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50 text-slate-500 border-b border-slate-100">
+                <tr>
+                  <th class="py-2.5 px-4 font-semibold">Cost Component</th>
+                  <th class="py-2.5 px-3 font-semibold text-right">MYR / MT</th>
+                  <th class="py-2.5 px-4 font-semibold text-right">USD / MT</th>
+                </tr>
+              </thead>
+              <tbody id="ledgerBody" class="divide-y divide-slate-100 tabular-nums text-slate-700">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Malaysia MPOB Progressive CPO Export Duty Tiers (Official Schedule)
+    const MPOB_DUTY_TIERS = [
+      { min: 0, max: 2249.99, rate: 0.0, label: 'Below MYR 2,250' },
+      { min: 2250, max: 2400, rate: 3.0, label: 'MYR 2,250 – 2,400' },
+      { min: 2400.01, max: 2550, rate: 4.5, label: 'MYR 2,401 – 2,550' },
+      { min: 2550.01, max: 2700, rate: 5.0, label: 'MYR 2,551 – 2,700' },
+      { min: 2700.01, max: 2850, rate: 5.5, label: 'MYR 2,701 – 2,850' },
+      { min: 2850.01, max: 3000, rate: 6.0, label: 'MYR 2,851 – 3,000' },
+      { min: 3000.01, max: 3150, rate: 6.5, label: 'MYR 3,001 – 3,150' },
+      { min: 3150.01, max: 3300, rate: 7.0, label: 'MYR 3,151 – 3,300' },
+      { min: 3300.01, max: 3450, rate: 7.5, label: 'MYR 3,301 – 3,450' },
+      { min: 3450.01, max: 3600, rate: 8.0, label: 'MYR 3,451 – 3,600' },
+      { min: 3600.01, max: 3750, rate: 8.5, label: 'MYR 3,601 – 3,750' },
+      { min: 3750.01, max: 3900, rate: 9.0, label: 'MYR 3,751 – 3,900' },
+      { min: 3900.01, max: 4050, rate: 9.5, label: 'MYR 3,901 – 4,050' },
+      { min: 4050.01, max: Infinity, rate: 10.0, label: 'Above MYR 4,050' },
+    ];
+
+    // Port Presets
+    const PORT_PRESETS = {
+      klang: {
+        name: 'Port Klang',
+        region: 'Central Region',
+        badgeText: 'Port Klang (Central Region)',
+        basis: 0,
+        haulage: 50,
+        bulking: 45,
+        customs: 15,
+      },
+      pasir: {
+        name: 'Pasir Gudang',
+        region: 'South Region',
+        badgeText: 'Pasir Gudang (South Region)',
+        basis: -15,
+        haulage: 40,
+        bulking: 42,
+        customs: 15,
+      },
+    };
+
+    // Application State
+    let state = {
+      mode: 'forward', // 'forward' | 'netback'
+      port: 'klang',
+      autoDuty: true,
+      latestResult: null,
+    };
+
+    // DOM Element References
+    const els = {
+      fcpoInput: document.getElementById('fcpoInput'),
+      fcpoSlider: document.getElementById('fcpoSlider'),
+      basisInput: document.getElementById('basisInput'),
+      basisSlider: document.getElementById('basisSlider'),
+      targetFobInput: document.getElementById('targetFobInput'),
+      targetFobSlider: document.getElementById('targetFobSlider'),
+      fxInput: document.getElementById('fxInput'),
+      fxSlider: document.getElementById('fxSlider'),
+      mpobRefInput: document.getElementById('mpobRefInput'),
+      dutyRateInput: document.getElementById('dutyRateInput'),
+      autoDutyToggle: document.getElementById('autoDutyToggle'),
+      dutyTierLabel: document.getElementById('dutyTierLabel'),
+      haulageInput: document.getElementById('haulageInput'),
+      bulkingInput: document.getElementById('bulkingInput'),
+      customsInput: document.getElementById('customsInput'),
+      cifToggle: document.getElementById('cifToggle'),
+      cifInputsPanel: document.getElementById('cifInputsPanel'),
+      freightInput: document.getElementById('freightInput'),
+      insuranceInput: document.getElementById('insuranceInput'),
+    };
+
+    // Formatting Helpers
+    function fmtMoney(val, decimals = 2) {
+      if (!isFinite(val)) return '0.00';
+      return val.toLocaleString('en-US', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      });
+    }
+
+    function fmtSignedMyr(val) {
+      const sign = val > 0 ? '+' : val < 0 ? '-' : '';
+      return `${sign}MYR ${fmtMoney(Math.abs(val), 2)}`;
+    }
+
+    // Lookup MPOB Duty Rate
+    function getMpobDutyTier(refPrice) {
+      for (const tier of MPOB_DUTY_TIERS) {
+        if (refPrice >= tier.min && refPrice <= tier.max) {
+          return tier;
+        }
+      }
+      return MPOB_DUTY_TIERS[MPOB_DUTY_TIERS.length - 1];
+    }
+
+    // Render MPOB Schedule Table inside <details>
+    function renderDutyScheduleGrid() {
+      const grid = document.getElementById('dutyScheduleGrid');
+      grid.innerHTML = MPOB_DUTY_TIERS.map(
+        (t) => `
+        <div class="flex items-center justify-between px-2 py-1 rounded bg-white border border-slate-200/70">
+          <span class="text-slate-600 truncate">${t.label}</span>
+          <span class="font-bold text-slate-900 ml-1">${t.rate.toFixed(1)}%</span>
+        </div>`
+      ).join('');
+    }
+
+    // Show Toast Notification
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMessage');
+      toastMsg.textContent = msg;
+      toast.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.classList.add('hidden'), 300);
+      }, 2600);
+    }
+
+    // Mode Switching (Forward FOB vs Reverse Netback)
+    function setMode(newMode) {
+      state.mode = newMode;
+      const forwardBtn = document.getElementById('modeForwardBtn');
+      const netbackBtn = document.getElementById('modeNetbackBtn');
+      const forwardInputs = document.getElementById('forwardPriceInputs');
+      const netbackInputs = document.getElementById('netbackPriceInputs');
+      const netbackDiffBox = document.getElementById('netbackBasisDiffBox');
+
+      if (newMode === 'forward') {
+        forwardBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emerald-600 text-white shadow-sm';
+        netbackBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white';
+        forwardInputs.classList.remove('hidden');
+        netbackInputs.classList.add('hidden');
+        netbackDiffBox.classList.add('hidden');
+        document.getElementById('pricingSubtitle').textContent = 'Configure underlying CPO market prices, exchange rate, and MPOB duty';
+      } else {
+        netbackBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-amber-500 text-slate-950 shadow-sm';
+        forwardBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white';
+        forwardInputs.classList.add('hidden');
+        netbackInputs.classList.remove('hidden');
+        netbackDiffBox.classList.remove('hidden');
+        document.getElementById('pricingSubtitle').textContent = 'Back-calculate maximum local delivered CPO price from target FOB USD/MT';
+      }
+      calculate();
+    }
+
+    // Port Preset Switching
+    function selectPort(portKey) {
+      state.port = portKey;
+      const preset = PORT_PRESETS[portKey];
+
+      const klangBtn = document.getElementById('portKlangBtn');
+      const pasirBtn = document.getElementById('portPasirBtn');
+      const portBadge = document.getElementById('portBadge');
+
+      if (portKey === 'klang') {
+        klangBtn.className = 'text-left p-3.5 rounded-xl border-2 border-emerald-600 bg-emerald-50/40 transition-all';
+        pasirBtn.className = 'text-left p-3.5 rounded-xl border-2 border-slate-200 hover:border-slate-300 bg-white transition-all';
+      } else {
+        pasirBtn.className = 'text-left p-3.5 rounded-xl border-2 border-emerald-600 bg-emerald-50/40 transition-all';
+        klangBtn.className = 'text-left p-3.5 rounded-xl border-2 border-slate-200 hover:border-slate-300 bg-white transition-all';
+      }
+
+      portBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span>${preset.badgeText}`;
+
+      // Apply preset defaults
+      els.basisInput.value = preset.basis;
+      els.basisSlider.value = preset.basis;
+      els.haulageInput.value = preset.haulage;
+      els.bulkingInput.value = preset.bulking;
+      els.customsInput.value = preset.customs;
+
+      calculate();
+      showToast(`Applied ${preset.name} default logistics & basis`);
+    }
+
+    // Auto Duty Toggle
+    function toggleAutoDuty() {
+      state.autoDuty = !state.autoDuty;
+      updateAutoDutyUI();
+      calculate();
+    }
+
+    function updateAutoDutyUI() {
+      if (state.autoDuty) {
+        els.autoDutyToggle.textContent = 'Auto MPOB Tier: ON';
+        els.autoDutyToggle.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300';
+      } else {
+        els.autoDutyToggle.textContent = 'Manual Override';
+        els.autoDutyToggle.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-300';
+      }
+    }
+
+    // Sync MPOB Reference Price to Effective Local Delivered CPO Price
+    function syncMpobToCpo() {
+      const fcpo = parseFloat(els.fcpoInput.value) || 0;
+      const basis = parseFloat(els.basisInput.value) || 0;
+      const localCpo = Math.max(0, fcpo + basis);
+      els.mpobRefInput.value = Math.round(localCpo);
+      calculate();
+      showToast(`MPOB Reference Price synced to MYR ${fmtMoney(localCpo, 0)}`);
+    }
+
+    // Reset all defaults
+    function resetDefaults() {
+      els.fcpoInput.value = 4200;
+      els.fcpoSlider.value = 4200;
+      els.fxInput.value = '4.4500';
+      els.fxSlider.value = 4.45;
+      els.mpobRefInput.value = 4250;
+      els.targetFobInput.value = 1065;
+      els.targetFobSlider.value = 1065;
+      els.freightInput.value = 38;
+      els.insuranceInput.value = 0.15;
+      state.autoDuty = true;
+      updateAutoDutyUI();
+      selectPort(state.port);
+      showToast('Calculator reset to defaults');
+    }
+
+    // Core Calculation Engine
+    function calculate() {
+      const fcpo = Math.max(0, parseFloat(els.fcpoInput.value) || 0);
+      const basis = parseFloat(els.basisInput.value) || 0;
+      const fx = Math.max(0.01, parseFloat(els.fxInput.value) || 4.45);
+      const mpobRef = Math.max(0, parseFloat(els.mpobRefInput.value) || 0);
+
+      // Duty calculation
+      let dutyRate = Math.max(0, parseFloat(els.dutyRateInput.value) || 0);
+      const tier = getMpobDutyTier(mpobRef);
+      if (state.autoDuty) {
+        dutyRate = tier.rate;
+        els.dutyRateInput.value = dutyRate.toFixed(1);
+        els.dutyTierLabel.textContent = `Tier: ${tier.label} → ${tier.rate.toFixed(1)}%`;
+        els.dutyTierLabel.className = 'text-[11px] text-emerald-700 font-medium mt-1';
+      } else {
+        els.dutyTierLabel.textContent = `Manual duty rate active (MPOB schedule is ${tier.rate.toFixed(1)}%)`;
+        els.dutyTierLabel.className = 'text-[11px] text-amber-700 font-medium mt-1';
+      }
+
+      const exportDutyMyr = mpobRef * (dutyRate / 100);
+      const exportDutyUsd = exportDutyMyr / fx;
+
+      // Logistics & Port Costs
+      const haulage = Math.max(0, parseFloat(els.haulageInput.value) || 0);
+      const bulking = Math.max(0, parseFloat(els.bulkingInput.value) || 0);
+      const customs = Math.max(0, parseFloat(els.customsInput.value) || 0);
+      const totalLogisticsMyr = haulage + bulking + customs;
+      const totalLogisticsUsd = totalLogisticsMyr / fx;
+
+      document.getElementById('logisticsSubtotalBadge').textContent = `MYR ${fmtMoney(totalLogisticsMyr)}`;
+
+      let localDeliveredMyr = 0;
+      let totalFobMyr = 0;
+      let totalFobUsd = 0;
+
+      if (state.mode === 'forward') {
+        localDeliveredMyr = Math.max(0, fcpo + basis);
+        totalFobMyr = localDeliveredMyr + totalLogisticsMyr + exportDutyMyr;
+        totalFobUsd = totalFobMyr / fx;
+
+        document.getElementById('effectiveLocalDisplay').textContent = `MYR ${fmtMoney(localDeliveredMyr)}`;
+        document.getElementById('heroLabel').textContent = `Calculated FOB ${PORT_PRESETS[state.port].name}`;
+        document.getElementById('heroPrimaryValue').textContent = `$${fmtMoney(totalFobUsd)}`;
+        document.getElementById('heroPrimaryUnit').textContent = 'USD / MT';
+        document.getElementById('heroSecondaryLabel').textContent = 'Total FOB Cost (MYR)';
+        document.getElementById('heroSecondaryValue').textContent = `MYR ${fmtMoney(totalFobMyr)} / MT`;
+      } else {
+        totalFobUsd = Math.max(0, parseFloat(els.targetFobInput.value) || 0);
+        totalFobMyr = totalFobUsd * fx;
+        localDeliveredMyr = Math.max(0, totalFobMyr - totalLogisticsMyr - exportDutyMyr);
+        const impliedBasis = localDeliveredMyr - fcpo;
+
+        document.getElementById('heroLabel').textContent = `Max Mill / Local Delivered CPO (${PORT_PRESETS[state.port].name})`;
+        document.getElementById('heroPrimaryValue').textContent = `MYR ${fmtMoney(localDeliveredMyr)}`;
+        document.getElementById('heroPrimaryUnit').textContent = 'MYR / MT';
+        document.getElementById('heroSecondaryLabel').textContent = 'Target FOB Parity';
+        document.getElementById('heroSecondaryValue').textContent = `$${fmtMoney(totalFobUsd)} USD (MYR ${fmtMoney(totalFobMyr)})`;
+        document.getElementById('impliedBasisValue').textContent = `${fmtSignedMyr(impliedBasis)} vs FCPO`;
+      }
+
+      document.getElementById('heroFxPill').textContent = `USD/MYR: ${fx.toFixed(4)}`;
+
+      // Secondary KPIs
+      document.getElementById('kpiDutyUsd').textContent = `$${fmtMoney(exportDutyUsd)}`;
+      document.getElementById('kpiDutyMyr').textContent = `MYR ${fmtMoney(exportDutyMyr)} (${dutyRate.toFixed(1)}%)`;
+      document.getElementById('kpiLogisticsUsd').textContent = `$${fmtMoney(totalLogisticsUsd)}`;
+      document.getElementById('kpiLogisticsMyr').textContent = `MYR ${fmtMoney(totalLogisticsMyr)} / MT`;
+
+      // CIF Optional Calculation
+      const includeCif = els.cifToggle.checked;
+      const freightUsd = Math.max(0, parseFloat(els.freightInput.value) || 0);
+      const insurancePct = Math.max(0, parseFloat(els.insuranceInput.value) || 0);
+      // Standard CIF formula: CIF = (FOB + Freight) / (1 - InsuranceRate) or FOB + Freight + Insurance% of (FOB+Freight)
+      const insuranceUsd = (totalFobUsd + freightUsd) * (insurancePct / 100);
+      const cifUsd = totalFobUsd + freightUsd + insuranceUsd;
+      const cifMyr = cifUsd * fx;
+
+      const cifHeroBox = document.getElementById('cifHeroBox');
+      if (includeCif && state.mode === 'forward') {
+        cifHeroBox.classList.remove('hidden');
+        document.getElementById('cifHeroValue').textContent = `$${fmtMoney(cifUsd)} / MT`;
+      } else {
+        cifHeroBox.classList.add('hidden');
+      }
+
+      // Cost Breakdown Bar Percentages
+      const denom = totalFobMyr > 0 ? totalFobMyr : 1;
+      const pctBase = Math.max(0, Math.min(100, (localDeliveredMyr / denom) * 100));
+      const pctLog = Math.max(0, Math.min(100, (totalLogisticsMyr / denom) * 100));
+      const pctDuty = Math.max(0, Math.min(100, (exportDutyMyr / denom) * 100));
+
+      document.getElementById('barBase').style.width = `${pctBase}%`;
+      document.getElementById('barLogistics').style.width = `${pctLog}%`;
+      document.getElementById('barDuty').style.width = `${pctDuty}%`;
+
+      document.getElementById('pctBase').textContent = `${pctBase.toFixed(1)}%`;
+      document.getElementById('pctLogistics').textContent = `${pctLog.toFixed(1)}%`;
+      document.getElementById('pctDuty').textContent = `${pctDuty.toFixed(1)}%`;
+
+      // Store latest state for CSV / Clipboard
+      state.latestResult = {
+        portName: PORT_PRESETS[state.port].name,
+        mode: state.mode,
+        fcpo,
+        basis,
+        localDeliveredMyr,
+        localDeliveredUsd: localDeliveredMyr / fx,
+        haulage,
+        bulking,
+        customs,
+        totalLogisticsMyr,
+        totalLogisticsUsd,
+        mpobRef,
+        dutyRate,
+        exportDutyMyr,
+        exportDutyUsd,
+        totalFobMyr,
+        totalFobUsd,
+        fx,
+        includeCif,
+        freightUsd,
+        insuranceUsd,
+        cifUsd,
+        cifMyr,
+      };
+
+      renderLedgerTable(state.latestResult);
+    }
+
+    // Render Itemized Table
+    function renderLedgerTable(r) {
+      const tbody = document.getElementById('ledgerBody');
+      let rows = [];
+
+      if (r.mode === 'forward') {
+        rows.push(`
+          <tr>
+            <td class="py-2.5 px-4">
+              <div class="font-medium text-slate-800">BMD FCPO Benchmark</div>
+              <div class="text-[11px] text-slate-400">Physical Basis: ${fmtSignedMyr(r.basis)}</div>
+            </td>
+            <td class="py-2.5 px-3 text-right font-semibold text-slate-900">${fmtMoney(r.localDeliveredMyr)}</td>
+            <td class="py-2.5 px-4 text-right text-slate-600">${fmtMoney(r.localDeliveredUsd)}</td>
+          </tr>
+        `);
+      } else {
+        rows.push(`
+          <tr class="bg-amber-50/50">
+            <td class="py-2.5 px-4">
+              <div class="font-bold text-slate-900">Implied Max Local Delivered CPO</div>
+              <div class="text-[11px] text-amber-700">Netback to mill/refinery gate</div>
+            </td>
+            <td class="py-2.5 px-3 text-right font-bold text-slate-900">${fmtMoney(r.localDeliveredMyr)}</td>
+            <td class="py-2.5 px-4 text-right font-semibold text-slate-700">${fmtMoney(r.localDeliveredUsd)}</td>
+          </tr>
+        `);
+      }
+
+      rows.push(`
+        <tr>
+          <td class="py-2.5 px-4 text-slate-600">Inland Tanker Haulage</td>
+          <td class="py-2.5 px-3 text-right">${fmtMoney(r.haulage)}</td>
+          <td class="py-2.5 px-4 text-right text-slate-500">${fmtMoney(r.haulage / r.fx)}</td>
+        </tr>
+        <tr>
+          <td class="py-2.5 px-4 text-slate-600">Bulking, Heating &amp; Vessel Loading</td>
+          <td class="py-2.5 px-3 text-right">${fmtMoney(r.bulking)}</td>
+          <td class="py-2.5 px-4 text-right text-slate-500">${fmtMoney(r.bulking / r.fx)}</td>
+        </tr>
+        <tr>
+          <td class="py-2.5 px-4 text-slate-600">Customs Clearance, Cess &amp; Survey</td>
+          <td class="py-2.5 px-3 text-right">${fmtMoney(r.customs)}</td>
+          <td class="py-2.5 px-4 text-right text-slate-500">${fmtMoney(r.customs / r.fx)}</td>
+        </tr>
+        <tr>
+          <td class="py-2.5 px-4">
+            <div class="font-medium text-slate-800">Malaysian CPO Export Duty (${r.dutyRate.toFixed(1)}%)</div>
+            <div class="text-[11px] text-slate-400">Assessed on MPOB Ref MYR ${fmtMoney(r.mpobRef, 0)}</div>
+          </td>
+          <td class="py-2.5 px-3 text-right font-semibold text-amber-700">${fmtMoney(r.exportDutyMyr)}</td>
+          <td class="py-2.5 px-4 text-right font-semibold text-amber-700">${fmtMoney(r.exportDutyUsd)}</td>
+        </tr>
+        <tr class="bg-slate-900 text-white font-bold">
+          <td class="py-3 px-4">FOB ${r.portName} Total</td>
+          <td class="py-3 px-3 text-right">${fmtMoney(r.totalFobMyr)}</td>
+          <td class="py-3 px-4 text-right text-emerald-400">$${fmtMoney(r.totalFobUsd)}</td>
+        </tr>
+      `);
+
+      if (r.includeCif) {
+        rows.push(`
+          <tr class="bg-slate-50">
+            <td class="py-2 px-4 text-slate-600">+ Ocean Freight &amp; Insurance (${els.insuranceInput.value}%)</td>
+            <td class="py-2 px-3 text-right text-slate-600">${fmtMoney((r.freightUsd + r.insuranceUsd) * r.fx)}</td>
+            <td class="py-2 px-4 text-right text-slate-700">$${fmtMoney(r.freightUsd + r.insuranceUsd)}</td>
+          </tr>
+          <tr class="bg-emerald-50/80 text-emerald-950 font-bold border-t border-emerald-200">
+            <td class="py-2.5 px-4">Estimated CIF Destination Total</td>
+            <td class="py-2.5 px-3 text-right">${fmtMoney(r.cifMyr)}</td>
+            <td class="py-2.5 px-4 text-right text-emerald-700">$${fmtMoney(r.cifUsd)}</td>
+          </tr>
+        `);
+      }
+
+      tbody.innerHTML = rows.join('');
+    }
+
+    // Copy Summary to Clipboard (using document.execCommand for iframe compatibility)
+    function copySummary() {
+      const r = state.latestResult;
+      if (!r) return;
+
+      const lines = [
+        `MALAYSIAN CPO EXPORT PARITY — FOB ${r.portName.toUpperCase()}`,
+        `--------------------------------------------------`,
+        `Local Delivered CPO: MYR ${fmtMoney(r.localDeliveredMyr)}/MT ($${fmtMoney(r.localDeliveredUsd)}/MT)`,
+        `Inland Haulage:      MYR ${fmtMoney(r.haulage)}/MT`,
+        `Bulking & Loading:   MYR ${fmtMoney(r.bulking)}/MT`,
+        `Customs/Cess/Survey: MYR ${fmtMoney(r.customs)}/MT`,
+        `Export Duty (${r.dutyRate.toFixed(1)}%): MYR ${fmtMoney(r.exportDutyMyr)}/MT (MPOB Ref: MYR ${fmtMoney(r.mpobRef, 0)})`,
+        `USD/MYR FX Rate:     ${r.fx.toFixed(4)}`,
+        `--------------------------------------------------`,
+        `TOTAL FOB ${r.portName.toUpperCase()}: $${fmtMoney(r.totalFobUsd)} USD/MT (MYR ${fmtMoney(r.totalFobMyr)}/MT)`,
+      ];
+
+      if (r.includeCif) {
+        lines.push(`ESTIMATED CIF PRICE: $${fmtMoney(r.cifUsd)} USD/MT (Freight $${fmtMoney(r.freightUsd)} + Ins $${fmtMoney(r.insuranceUsd)})`);
+      }
+
+      const textArea = document.createElement('textarea');
+      textArea.value = lines.join('\n');
+      textArea.style.position = 'fixed';
+      textArea.style.left = '-9999px';
+      document.body.appendChild(textArea);
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('FOB calculation copied to clipboard');
+      } catch (err) {
+        showToast('Unable to copy summary');
+      }
+      document.body.removeChild(textArea);
+    }
+
+    // Export CSV
+    function exportCSV() {
+      const r = state.latestResult;
+      if (!r) return;
+
+      const csvRows = [
+        ['Parameter / Component', 'MYR / MT', 'USD / MT', 'Notes'],
+        ['Port', r.portName, '', PORT_PRESETS[state.port].region],
+        ['USD/MYR Exchange Rate', r.fx.toFixed(4), '', 'Spot / Hedged FX'],
+        ['Local Delivered CPO Price', r.localDeliveredMyr.toFixed(2), r.localDeliveredUsd.toFixed(2), `FCPO ${r.fcpo} + Basis ${r.basis}`],
+        ['Inland Tanker Haulage', r.haulage.toFixed(2), (r.haulage / r.fx).toFixed(2), 'Mill to Bulking Terminal'],
+        ['Bulking, Heating & Loading', r.bulking.toFixed(2), (r.bulking / r.fx).toFixed(2), 'Terminal Throughput'],
+        ['Customs, Cess & Surveyor', r.customs.toFixed(2), (r.customs / r.fx).toFixed(2), 'K2, MPOB Cess, SGS/Intertek'],
+        [`Export Duty (${r.dutyRate.toFixed(1)}%)`, r.exportDutyMyr.toFixed(2), r.exportDutyUsd.toFixed(2), `MPOB Ref MYR ${r.mpobRef}`],
+        [`Total FOB ${r.portName}`, r.totalFobMyr.toFixed(2), r.totalFobUsd.toFixed(2), 'FOB Vessel Parity'],
+      ];
+
+      if (r.includeCif) {
+        csvRows.push(['Ocean Freight', (r.freightUsd * r.fx).toFixed(2), r.freightUsd.toFixed(2), 'Bulk Tanker Freight']);
+        csvRows.push(['Marine Insurance', (r.insuranceUsd * r.fx).toFixed(2), r.insuranceUsd.toFixed(2), `${els.insuranceInput.value}%`]);
+        csvRows.push(['Estimated CIF Total', r.cifMyr.toFixed(2), r.cifUsd.toFixed(2), 'CIF Destination']);
+      }
+
+      const csvContent = 'data:text/csv;charset=utf-8,' + csvRows.map((e) => e.join(',')).join('\n');
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement('a');
+      link.setAttribute('href', encodedUri);
+      link.setAttribute('download', `CPO_FOB_${r.portName.replace(/\s+/g, '_')}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('CSV statement downloaded');
+    }
+
+    // Bind Bidirectional Slider & Number Inputs
+    function bindSliderAndInput(slider, input) {
+      slider.addEventListener('input', () => {
+        input.value = slider.value;
+        calculate();
+      });
+      input.addEventListener('input', () => {
+        const val = parseFloat(input.value);
+        if (!isNaN(val)) {
+          slider.value = val;
+        }
+        calculate();
+      });
+    }
+
+    // Initialize Listeners
+    window.addEventListener('DOMContentLoaded', () => {
+      renderDutyScheduleGrid();
+
+      bindSliderAndInput(els.fcpoSlider, els.fcpoInput);
+      bindSliderAndInput(els.basisSlider, els.basisInput);
+      bindSliderAndInput(els.targetFobSlider, els.targetFobInput);
+      bindSliderAndInput(els.fxSlider, els.fxInput);
+
+      els.mpobRefInput.addEventListener('input', calculate);
+      els.dutyRateInput.addEventListener('input', () => {
+        if (state.autoDuty) {
+          state.autoDuty = false;
+          updateAutoDutyUI();
+        }
+        calculate();
+      });
+
+      els.haulageInput.addEventListener('input', calculate);
+      els.bulkingInput.addEventListener('input', calculate);
+      els.customsInput.addEventListener('input', calculate);
+      els.freightInput.addEventListener('input', calculate);
+      els.insuranceInput.addEventListener('input', calculate);
+
+      els.cifToggle.addEventListener('change', () => {
+        if (els.cifToggle.checked) {
+          els.cifInputsPanel.classList.remove('hidden');
+        } else {
+          els.cifInputsPanel.classList.add('hidden');
+        }
+        calculate();
+      });
+
+      calculate();
+    });
+  </script>
+</body>
+</html>
